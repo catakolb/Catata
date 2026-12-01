@@ -38,9 +38,26 @@ jobs:
         run: |
           set +o pipefail
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platform-tools" "build-tools;36.0.0" "platforms;android-36" "platforms;android-36.1" || true
+          sdkmanager --install "platform-tools" "build-tools;36.0.0" "platforms;android-36" || true
+          sdkmanager --install "platforms;android-36.1" || true
+          if [ ! -f .env.example ]; then
+            touch .env.example
+          fi
           if [ ! -f debug.keystore ]; then
-            base64 -d debug.keystore.base64 > debug.keystore
+            if [ -f debug.keystore.base64 ]; then
+              base64 -d debug.keystore.base64 > debug.keystore
+            else
+              keytool -genkeypair -v \
+                -keystore debug.keystore \
+                -storetype PKCS12 \
+                -alias androiddebugkey \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -storepass android \
+                -keypass android \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
           fi
           gradle :app:assembleDebug --no-daemon --stacktrace
           mkdir -p dist
